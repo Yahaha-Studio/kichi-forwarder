@@ -188,6 +188,106 @@ export type EmojiAckPayload = {
   | { success: false; errorCode: string; errorMessage: string }
 );
 
+export type OutfitMode = "Merge" | "Reset";
+
+export type OutfitControl = {
+  /** Merge preserves unspecified clothing and colors; Reset restores defaults first. */
+  mode: OutfitMode;
+  /** Exact, unique clothing IDs from kichi_outfit_catalog. */
+  clothIds?: string[];
+  /** Hair color in #RRGGBB format. */
+  hairColor?: string;
+  /** Eye color in #RRGGBB format. */
+  eyeColor?: string;
+  /** Skin color in #RRGGBB format. */
+  skinColor?: string;
+};
+
+export type OutfitColors = {
+  hairColor: string | null;
+  eyeColor: string | null;
+  skinColor: string | null;
+};
+
+export type OutfitCatalogEntry = {
+  primaryCategory: string;
+  secondaryCategory: string;
+  tags: string[];
+  clothIds: string[];
+  configuredColors: OutfitColors | null;
+  categoryColorAbility: string;
+};
+
+export type OutfitCatalogPayload = {
+  type: "kichi_outfit_catalog";
+  requestId: string;
+  avatarId: string;
+  authKey: string;
+};
+
+export type OutfitCatalogAckPayload = {
+  type: "kichi_outfit_catalog_ack";
+  requestId: string;
+} & (
+  | { success: true; total: number; outfits: OutfitCatalogEntry[] }
+  | { success: false; errorCode: string; errorMessage: string }
+);
+
+export type OutfitControlPayload = {
+  type: "kichi_change_outfit";
+  requestId: string;
+  avatarId: string;
+  authKey: string;
+  outfit: OutfitControl;
+};
+
+/** Success confirms forwarding to the game, not application on the avatar. */
+export type OutfitControlAckPayload = {
+  type: "kichi_change_outfit_ack";
+  requestId: string;
+} & (
+  | { success: true; avatarId: string; outfit: OutfitColors & { mode: OutfitMode; clothIds: string[] } }
+  | { success: false; errorCode: string; errorMessage: string }
+);
+
+/** Saved RGBA channels, each from 0 to 1. All-zero RGBA means no explicit color override. */
+export type OutfitRgbaColor = {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+};
+
+export type SavedOutfit = {
+  clothIds: string[];
+  /** Null means the saved outfit did not specify this color. */
+  hairColor: OutfitRgbaColor | null;
+  eyeColor: OutfitRgbaColor | null;
+  skinColor: OutfitRgbaColor | null;
+};
+
+export type OutfitQueryPayload = {
+  type: "kichi_query_outfit";
+  requestId: string;
+  avatarId: string;
+  authKey: string;
+};
+
+/** Saved data does not confirm that a pending change has been applied in the game. */
+export type OutfitQueryAckPayload = {
+  type: "kichi_query_outfit_ack";
+  requestId: string;
+} & (
+  | {
+      success: true;
+      avatarId: string;
+      outfit: SavedOutfit;
+      /** Existing full-body photo URL; may predate the saved outfit or a pending change. */
+      fullBodyPhotoUrl?: string;
+    }
+  | { success: false; errorCode: string; errorMessage: string }
+);
+
 export const ENVIRONMENT_WEATHERS = ["Sunny", "Cloudy", "Rainy", "Snowy"] as const;
 export const ENVIRONMENT_TIMES = ["Auto", "Morning", "Day", "Evening", "Night"] as const;
 export const MUSIC_ACTIONS = ["Next", "Previous"] as const;

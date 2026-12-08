@@ -902,6 +902,57 @@ export function registerPluginTools(api: OpenClawPluginApi, runtimeManager: Kich
     },
   }), { name: "kichi_emoji" });
 
+  registerServerDataTool(
+    api, runtimeManager, "kichi_outfit_catalog",
+    "Look up available avatar clothing IDs, categories, tags, and configured colors for the user's outfit request. Use exact clothIds with kichi_change_outfit; do not guess clothing IDs. Requires the joined plugin connection; the user's Kichi game client may be offline.",
+    {},
+    [],
+    (service, _input, requestId) => service.getOutfitCatalog(requestId),
+  );
+
+  registerServerDataTool(
+    api, runtimeManager, "kichi_query_outfit",
+    "Read the bound agent avatar's complete saved outfit and an existing fullBodyPhotoUrl when available. Returns exact clothIds and raw RGBA hair, eye, and skin colors; null means missing color and all-zero RGBA means no explicit color override. Requires the joined plugin connection; the user's Kichi game client may be offline, and the clothing catalog is not required. The photo URL is an existing image, not a new screenshot. Saved outfit data does not confirm that a recent outfit change has finished in the game. Do not automatically capture or download a photo.",
+    {},
+    [],
+    (service, _input, requestId) => service.queryOutfit(requestId),
+  );
+
+  registerServerDataTool(
+    api, runtimeManager, "kichi_change_outfit",
+    "Change only the bound agent avatar's clothing and hair, eye, or skin colors at the user's explicit request. Use kichi_outfit_catalog for exact clothing IDs. Merge preserves unspecified clothing and colors and requires at least one clothing ID or color. Reset restores the default outfit before applying the supplied changes and may be used alone. Do not change outfits during heartbeat, idle planning, or routine status synchronization. The user's Kichi game must be online with a regular game-client agent avatar loaded in their current room; server-injected avatars cannot change outfits. Success means the request was sent to Kichi; check the avatar in the game to confirm the change.",
+    {
+      mode: {
+        type: "string",
+        enum: ["Merge", "Reset"],
+        description: "Merge preserves unspecified clothing and colors; Reset restores the default outfit before applying changes. Merge requires at least one clothing ID or color; Reset may be used alone.",
+      },
+      clothIds: {
+        type: "array",
+        uniqueItems: true,
+        items: { type: "string", minLength: 1 },
+        description: "Exact, case-sensitive clothing IDs from kichi_outfit_catalog, without duplicates. Omit to preserve clothing in Merge mode or use the default outfit in Reset mode.",
+      },
+      hairColor: {
+        type: "string",
+        pattern: "^#[0-9A-Fa-f]{6}$",
+        description: "Hair color in #RRGGBB format.",
+      },
+      eyeColor: {
+        type: "string",
+        pattern: "^#[0-9A-Fa-f]{6}$",
+        description: "Eye color in #RRGGBB format.",
+      },
+      skinColor: {
+        type: "string",
+        pattern: "^#[0-9A-Fa-f]{6}$",
+        description: "Skin color in #RRGGBB format.",
+      },
+    },
+    ["mode"],
+    (service, input, requestId) => service.changeOutfit(input, requestId),
+  );
+
   api.registerTool((ctx) => ({
     name: "kichi_idle_plan",
     label: "kichi_idle_plan",

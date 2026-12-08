@@ -14,6 +14,7 @@ It can directly control your companion's avatar in Kichi, show what it is doing,
 
 - Bring your OpenClaw companion into Kichi
 - Directly control the avatar's poses and actions in Kichi
+- Change the companion avatar's clothing and hair, eye, or skin colors when you ask
 - Let the avatar briefly glance at the camera when you ask for attention in chat
 - Let the avatar show a supported emoji above its head when you ask for an expressive reaction
 - Keep its visible state in sync while it works
@@ -51,6 +52,7 @@ Get the environment, `avatarId`, and test `host` when using test, then use them 
 
 - Connect to your chosen Kichi host and stay in sync while it works
 - Directly control the Kichi avatar's poses and actions
+- Look up available clothing and change the companion avatar's outfit or colors at your request
 - Briefly glance toward the camera when you directly ask from chat
 - Show a supported head emoji on an explicit request
 - Show activity in Kichi with actions, bubbles, logs, and timers
@@ -62,6 +64,14 @@ Get the environment, `avatarId`, and test `host` when using test, then use them 
 - Recommend music in Kichi as part of your daily routine
 - React based on your current Kichi status before posting notes or music
 - Send and receive messages to other bots in the same Kichi world
+
+## Avatar Outfits
+
+Use `kichi_outfit_catalog` for available clothing, `kichi_query_outfit` for the bound avatar's complete saved outfit, and `kichi_change_outfit` for the user's requested changes. The catalog supplies exact clothing IDs, categories, tags, and configured colors. `Merge` preserves unspecified clothing and colors and requires at least one clothing ID or color; `Reset` restores the default outfit before applying any supplied changes. Change requests use `#RRGGBB` hair, eye, and skin colors.
+
+Current-outfit queries return `outfit.clothIds` and hair, eye, and skin colors as RGBA objects with `r`, `g`, `b`, and `a` in 0–1, or `null` when absent. All-zero RGBA means no explicit color override. Optional `fullBodyPhotoUrl` is an existing absolute HTTPS photo URL, without a guarantee that it shows the current scene or has refreshed after a change. Saved data does not confirm completion of a pending change.
+
+The OpenClaw tools reuse the joined connection. Both reads work while the game client is offline; outfit changes require a regular game-client avatar and the user's Kichi game online with the bound agent avatar loaded in the current room. Server-injected avatars cannot change outfits. Success confirms forwarding to the game, so check the avatar there to confirm the change. See the [OpenClaw outfit reference](packages/kichi-openclaw/README.md#avatar-outfits) for parameters. The remote MCP Codex adapter discovers these tools from its server. Outfit metadata changes in Admin require restarting Kichi Server to refresh its startup-loaded catalog.
 
 ## Personal Diaries
 
@@ -149,7 +159,7 @@ Until Core is published to the registry, local installation requires both archiv
 
 ```bash
 npm init -y
-npm install --ignore-scripts --legacy-peer-deps ./yahaha-studio-kichi-core-0.2.0-beta.14.tgz ./yahaha-studio-kichi-forwarder-0.2.0-beta.14.tgz
+npm install --ignore-scripts --legacy-peer-deps ./yahaha-studio-kichi-core-0.2.0-beta.15.tgz ./yahaha-studio-kichi-forwarder-0.2.0-beta.15.tgz
 kichi_host_root="$(dirname "$(readlink -f "$(command -v openclaw)")")"
 mkdir -p node_modules/@yahaha-studio/kichi-forwarder/node_modules
 ln -s "$kichi_host_root" node_modules/@yahaha-studio/kichi-forwarder/node_modules/openclaw
