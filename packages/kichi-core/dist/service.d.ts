@@ -1,4 +1,4 @@
-import type { ActionPlayback, ActionResult, AvatarStatus, BotMessageHistoryEntry, BotMessageReceivedPayload, BotMessageTranscriptEntry, ClockAction, ClockConfig, DiaryCreateAckPayload, DiaryCreateInput, DiaryDeleteAckPayload, DiaryDeleteInput, DiaryGetAckPayload, DiaryGetInput, DiaryListAckPayload, DiaryListInput, DiaryUpdateAckPayload, DiaryUpdateInput, EnvironmentControlAckPayload, EmojiAckPayload, GlanceAckPayload, GlanceTarget, HookNotifyType, IdlePlanContent, KichiConnectionStatus, KichiEnvironment, KichiLogger, MateDailySchedule, PoseType, QueryStatusResultPayload, RoutineBatchUpdateAckPayload, RoutineBatchUpdateInput, RoutineCreateAckPayload, RoutineCreateInput, RoutineDeleteAckPayload, RoutineDeleteInput, RoutineListAckPayload, StatusAckPayload, TimerControl, TimerControlAckPayload, TodoTaskCompleteAckPayload, TodoTaskCompleteInput, TodoTaskCreateAckPayload, TodoTaskCreateInput, TodoTaskDeleteAckPayload, TodoTaskDeleteInput, TodoTaskListAckPayload, TodoTaskReorderAckPayload, TodoTaskReorderInput, TodoTaskUpdateAckPayload, TodoTaskUpdateInput } from "./types.js";
+import type { ActionPlayback, ActionResult, AvatarStatus, BotMessageHistoryEntry, BotMessageReceivedPayload, BotMessageTranscriptEntry, ClockAction, ClockConfig, DiaryCreateAckPayload, DiaryCreateInput, DiaryDeleteAckPayload, DiaryDeleteInput, DiaryGetAckPayload, DiaryGetInput, DiaryListAckPayload, DiaryListInput, DiaryUpdateAckPayload, DiaryUpdateInput, EnvironmentControlAckPayload, EmojiAckPayload, GlanceAckPayload, GlanceTarget, HookNotifyType, IdlePlanContent, KichiConnectionStatus, KichiEnvironment, KichiLogger, MateDailySchedule, OutfitCatalogAckPayload, OutfitControlAckPayload, OutfitQueryAckPayload, PoseType, QueryStatusResultPayload, RoutineBatchUpdateAckPayload, RoutineBatchUpdateInput, RoutineCreateAckPayload, RoutineCreateInput, RoutineDeleteAckPayload, RoutineDeleteInput, RoutineListAckPayload, StatusAckPayload, TimerControl, TimerControlAckPayload, TodoTaskCompleteAckPayload, TodoTaskCompleteInput, TodoTaskCreateAckPayload, TodoTaskCreateInput, TodoTaskDeleteAckPayload, TodoTaskDeleteInput, TodoTaskListAckPayload, TodoTaskReorderAckPayload, TodoTaskReorderInput, TodoTaskUpdateAckPayload, TodoTaskUpdateInput } from "./types.js";
 type AckFailureResult = {
     success: false;
     error: string;
@@ -49,6 +49,15 @@ export declare class KichiForwarderService {
         success: true;
     }>>;
     sendEmoji(emojiName: unknown, requestId?: string): Promise<Extract<EmojiAckPayload, {
+        success: true;
+    }>>;
+    getOutfitCatalog(requestId?: string): Promise<Extract<OutfitCatalogAckPayload, {
+        success: true;
+    }>>;
+    queryOutfit(requestId?: string): Promise<Extract<OutfitQueryAckPayload, {
+        success: true;
+    }>>;
+    changeOutfit(control: unknown, requestId?: string): Promise<Extract<OutfitControlAckPayload, {
         success: true;
     }>>;
     queryStatus(requestId?: string): Promise<QueryStatusResultPayload>;

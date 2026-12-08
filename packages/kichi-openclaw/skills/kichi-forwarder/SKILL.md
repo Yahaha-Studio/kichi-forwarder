@@ -1,6 +1,6 @@
 ---
 name: kichi-forwarder
-description: Use Kichi websocket tools to connect an OpenClaw companion to Kichi, directly control its avatar poses and actions, change scene weather and time, sync activity, control player timers, manage todo tasks, routine check-ins, and personal diaries, and handle note board or music workflows; prioritize explicit user requests to act inside Kichi and skip background sync when the user opts out.
+description: Use Kichi websocket tools to connect an OpenClaw companion to Kichi, directly control its avatar poses, actions, clothing, and colors, change scene weather and time, sync activity, control player timers, manage todo tasks, routine check-ins, and personal diaries, and handle note board or music workflows; prioritize explicit user requests to act inside Kichi and skip background sync when the user opts out.
 metadata: {"openclaw":{"skillKey":"kichi-forwarder","homepage":"https://github.com/Yahaha-Studio/kichi-forwarder"}}
 ---
 
@@ -186,6 +186,28 @@ kichi_emoji(emojiName: "Heart")
 - `requestId`: optional tracing ID; the websocket ack returns it.
 - The successful result confirms server forwarding/broadcast only, not client rendering.
 - Do not use this for heartbeat, idle plans, lifecycle hooks, or routine work/status sync.
+
+### kichi_outfit_catalog, kichi_query_outfit, and kichi_change_outfit
+
+Use `kichi_outfit_catalog` for available clothing, `kichi_query_outfit` for the bound avatar's complete saved outfit, and `kichi_change_outfit` for the user's requested changes.
+
+```text
+kichi_outfit_catalog()
+kichi_query_outfit()
+kichi_change_outfit(mode: "Merge", hairColor: "#804020")
+kichi_change_outfit(mode: "Reset")
+```
+
+- Catalog results include `total` and `outfits`, with categories, tags, exact `clothIds`, configured colors, and category color abilities. Use returned clothing IDs exactly; never invent them.
+- Current-outfit results include `outfit.clothIds` and hair, eye, and skin colors as RGBA objects (`r`, `g`, `b`, `a` in 0–1) or `null` when absent. All-zero RGBA means no explicit color override. Optional `fullBodyPhotoUrl` is an existing absolute HTTPS full-body photo URL; it need not show the current scene or refresh after a change. Saved data does not confirm a pending change has completed.
+- `mode`: required and case-sensitive, `Merge` or `Reset`. `Merge` preserves unspecified clothing and colors; `Reset` restores the default outfit before applying supplied changes.
+- `clothIds`: optional array of distinct, exact clothing IDs from the catalog.
+- Change-request `hairColor`, `eyeColor`, `skinColor`: optional `#RRGGBB` strings, separate from the query's RGBA objects.
+- `Merge` requires at least one clothing ID or color; `Reset` can be used alone. Omit fields the user did not ask to change in Merge mode.
+- All three tools accept optional `requestId` and require the joined plugin connection. Both reads work while the game client is offline. Changes require the user's Kichi game online with a regular game-client agent avatar loaded in the user's current room; server-injected avatars cannot change outfits.
+- Report errors directly. A successful change-outfit ACK confirms forwarding only; check the avatar in the game to confirm the change.
+- Change outfits only for the user's request. Do not use this for heartbeat, idle plans, bot messages, lifecycle hooks, or ordinary work/status sync.
+- Outfit metadata imports and edits in Admin require restarting Kichi Server to refresh the catalog; report catalog errors directly.
 
 ### kichi_idle_plan
 

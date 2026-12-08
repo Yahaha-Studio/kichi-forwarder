@@ -15,6 +15,51 @@ export function normalizeEmojiName(value) {
 export function isPlainObject(value) {
     return !!value && typeof value === "object" && !Array.isArray(value);
 }
+export function normalizeOutfitControl(value) {
+    if (!isPlainObject(value)) {
+        throw new Error("outfit must be an object");
+    }
+    const fields = ["mode", "clothIds", "hairColor", "eyeColor", "skinColor"];
+    for (const field of Object.keys(value)) {
+        if (!fields.includes(field)) {
+            throw new Error(`Unknown outfit field: ${field}`);
+        }
+    }
+    if (value.mode !== "Merge" && value.mode !== "Reset") {
+        throw new Error("outfit.mode must be Merge or Reset");
+    }
+    const outfit = { mode: value.mode };
+    if (value.clothIds !== undefined) {
+        if (!Array.isArray(value.clothIds)) {
+            throw new Error("outfit.clothIds must be an array of strings");
+        }
+        const ids = new Set();
+        outfit.clothIds = Array.from(value.clothIds, (id) => {
+            if (typeof id !== "string" || !id.trim()) {
+                throw new Error("outfit.clothIds must contain non-empty clothing IDs from kichi_outfit_catalog");
+            }
+            if (ids.has(id)) {
+                throw new Error(`Duplicate clothing ID: ${id}`);
+            }
+            ids.add(id);
+            return id;
+        });
+    }
+    for (const field of ["hairColor", "eyeColor", "skinColor"]) {
+        const color = value[field];
+        if (color !== undefined) {
+            if (typeof color !== "string" || color.length !== 7 || !/^#[0-9A-Fa-f]{6}$/.test(color)) {
+                throw new Error(`outfit.${field} must use #RRGGBB format`);
+            }
+            outfit[field] = color;
+        }
+    }
+    if (outfit.mode === "Merge" && !outfit.clothIds?.length
+        && outfit.hairColor === undefined && outfit.eyeColor === undefined && outfit.skinColor === undefined) {
+        throw new Error("Merge requires at least one clothing ID or color");
+    }
+    return outfit;
+}
 function requireDiaryFields(value, fields) {
     if (!isPlainObject(value)) {
         throw new Error("diary input must be an object");

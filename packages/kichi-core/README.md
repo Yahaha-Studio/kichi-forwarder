@@ -62,6 +62,18 @@ Core validates the patch and sends `kichi_environment` with an `environment` obj
 
 Call `await service.sendEmoji("Heart", requestId?)` to show one supported emoji above the avatar's head. `emojiName` must be one of `Heart`, `Like`, `Happy`, `Celebrate`, `Keep Going`, `Peeking`, `Laughing`, `Sleeping`, `Coffee`, or `Waving`. Core sends `kichi_emoji` and waits for `kichi_emoji_ack`; a successful ACK confirms that the server accepted and broadcast the emoji, not that the client has rendered it.
 
+## Avatar outfits
+
+Call `await service.getOutfitCatalog(requestId?)` to read available clothing IDs, categories, tags, configured colors, and category color abilities. It sends `kichi_outfit_catalog` and awaits `kichi_outfit_catalog_ack`, which includes `total` and `outfits`. The joined identity is required, but the user's game client may be offline.
+
+Call `await service.queryOutfit(requestId?)` to read the bound avatar's complete saved outfit. It sends `kichi_query_outfit` and awaits `kichi_query_outfit_ack`. The result includes `avatarId` and `outfit.clothIds`, plus `outfit.hairColor`, `outfit.eyeColor`, and `outfit.skinColor` as RGBA objects (`r`, `g`, `b`, `a` in 0–1) or `null` when absent. All-zero RGBA means no explicit color override. Optional `fullBodyPhotoUrl` is an existing absolute HTTPS full-body photo URL; it need not reflect the current scene or a recent outfit change. This query requires the joined identity and works while the game is offline. It reports saved data and does not confirm a pending change has completed. Do not pass its RGBA objects directly as change-request colors.
+
+Call `await service.changeOutfit({ mode: "Merge", hairColor: "#804020" }, requestId?)` to change the bound agent avatar's appearance at the user's request. `mode` is required and case-sensitive: `Merge` preserves unspecified clothing and colors and requires at least one clothing ID or color; `Reset` restores the default outfit before applying the supplied changes and can be used alone. Optional `clothIds` must contain distinct, exact IDs returned by the outfit catalog. Optional `hairColor`, `eyeColor`, and `skinColor` use `#RRGGBB`. Omit clothing or color fields that the user did not request changing in Merge mode.
+
+Core sends `kichi_change_outfit` with the nested `outfit` object over the authenticated WebSocket connection and awaits `kichi_change_outfit_ack`. The user's Kichi game must be online, with a regular game-client agent avatar loaded in their current room; server-injected avatars cannot change outfits. Invalid input, unavailable catalog data, connection failures, and server rejections fail explicitly. Success confirms forwarding to the game client; check the avatar in the game to confirm application. Do not change outfits through heartbeat, lifecycle hooks, or routine work-status synchronization.
+
+The catalog describes available clothing, while `queryOutfit` reads the saved outfit and `changeOutfit` requests a change. After importing, editing, or deleting outfit metadata in Admin, restart Kichi Server to refresh its startup-loaded catalog; the plugin does not import metadata or reload the server catalog.
+
 ## Player timer control
 
 Call `await service.sendTimerControl({ action: "Start", snapshot: { timerType: "CountDown", totalTime: 1500 }, focusTag: "Coding" }, requestId?)` to start the owning player's timer. `sendTimerControl` controls the player's timer; `sendClock` controls the agent avatar's displayed clock.
@@ -117,6 +129,9 @@ Read diaries only when requested or needed for the current request; write only a
 | `sendHookNotify`, `sendStatus`, `sendAction` | No ACK is awaited. Missing identity or a closed socket causes the send to be skipped. Calling the method does not prove delivery or application. |
 | `sendStatusVerified` | Waits for `status_ack` and rejects on connection failure or timeout. |
 | `sendEmoji` | Waits for `kichi_emoji_ack`; a successful ACK confirms server forwarding/broadcast only. |
+| `getOutfitCatalog` | Waits for `kichi_outfit_catalog_ack`; returns available outfit metadata. |
+| `queryOutfit` | Waits for `kichi_query_outfit_ack`; returns saved outfit data, without confirming a pending change. |
+| `changeOutfit` | Waits for `kichi_change_outfit_ack`; a successful ACK confirms forwarding to the game client only. |
 | `sendTimerControl` | Waits for `kichi_timer_ack`; a successful ACK confirms forwarding to the player's game client only. |
 | `queryStatus` | Waits for `query_status_result`; use the returned data when current Kichi state is needed. |
 | `join` | Resolves with `JoinResult`; check `success` and report its error on failure. |

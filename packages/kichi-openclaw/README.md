@@ -12,6 +12,7 @@ It can directly control your companion's avatar in Kichi, show what it is doing,
 
 - Bring your OpenClaw companion into Kichi
 - Directly control the avatar's poses and actions in Kichi
+- Change the companion avatar's clothing and hair, eye, or skin colors when you ask
 - Let the avatar briefly glance at the camera when you ask for attention in chat
 - Show a supported emoji above the avatar's head when you ask for an expressive reaction
 - Keep its visible state in sync while it works
@@ -65,6 +66,7 @@ To stop recurring actions, remove the Kichi heartbeat section. To revoke the ext
 
 - Connect to your chosen Kichi host and stay in sync while it works
 - Directly control the Kichi avatar's poses and actions
+- Look up available clothing with `kichi_outfit_catalog`, read the saved outfit with `kichi_query_outfit`, and request changes with `kichi_change_outfit`
 - Briefly glance toward the camera when you directly ask from chat
 - Show a supported head emoji with `kichi_emoji`; the server confirms forwarding, while client rendering remains unconfirmed
 - Change scene weather, time, House lighting, independent ambient light, music, ambient sounds, volume, and mute settings with `kichi_environment`. The server checks session ownership and forwards the change to the avatar owner's online game client. `sent: true` confirms forwarding only.
@@ -81,6 +83,34 @@ For `kichi_environment`, `lightingValue` controls House lights from `0.1` to `2`
 Use `ambientSoundOperations` when the user explicitly asks to change ambient sounds. Each entry uses an exact title from the tool schema and the case-sensitive action `Play` or `Stop`. If a title appears more than once, its last action wins. By default, only listed sounds change. Set `ambientSoundOverwrite: true` to keep only the sounds whose final action is `Play`. The overwrite field requires the operations array. Pass an empty array with overwrite enabled to stop all ambient sounds.
 
 Use `volumeControls` when the user explicitly asks to adjust volume or mute. Pass a non-empty array of entries with a case-sensitive `type` from `Global`, `Music`, `AmbientSound`, `UISound`, and `SceneSound`. Each entry needs at least one of `mute`, `volume`, or `delta`. Use `volume` to set the level or a signed `delta` to adjust it, with at most one per entry. The game client clamps the result to 0–1. Omitting `mute` preserves its setting. For repeated types, the last entry replaces the entire earlier entry. For example, `kichi_environment({ volumeControls: [{ type: "Music", volume: 0.4, mute: false }] })` sets music volume to 40% and unmutes it. Volume control requires support in both the server and game client.
+
+## Avatar Outfits
+
+Use `kichi_outfit_catalog` when the user's outfit request needs available clothing IDs, categories, tags, configured colors, or category color abilities. Use its exact `clothIds`; do not guess clothing IDs. The catalog requires the plugin's joined connection and can be read while the game client is offline.
+
+Use `kichi_query_outfit` to read the bound avatar's complete saved outfit, rather than the available catalog. It returns `outfit.clothIds` and `hairColor`, `eyeColor`, and `skinColor` as RGBA objects (`r`, `g`, `b`, `a` in 0–1) or `null` when absent. All-zero RGBA means no explicit color override. Optional `fullBodyPhotoUrl` is an existing absolute HTTPS full-body photo URL; it is not guaranteed to show the current scene or refresh after a change. The query requires the joined connection, allows the game to be offline, and does not confirm completion of a pending change.
+
+`kichi_change_outfit` changes only the bound agent avatar at the user's request. Its parameters are:
+
+| Parameter | Behavior |
+| --- | --- |
+| `mode` | Required, exactly `Merge` or `Reset`. `Merge` preserves unspecified clothing and colors; `Reset` restores the default outfit before applying supplied changes. |
+| `clothIds` | Optional array of distinct, exact clothing IDs from `kichi_outfit_catalog`. |
+| `hairColor`, `eyeColor`, `skinColor` | Optional colors in `#RRGGBB` format. |
+| `requestId` | Optional acknowledgement correlation ID; also accepted by both read tools. |
+
+`Merge` requires at least one clothing ID or color. `Reset` can be used alone to restore the default outfit. Omitted clothing and color fields preserve those values only in Merge mode. Do not use outfit changes for heartbeat, idle plans, lifecycle hooks, or ordinary work-status synchronization.
+
+```text
+kichi_outfit_catalog()
+kichi_query_outfit()
+kichi_change_outfit(mode: "Merge", hairColor: "#804020")
+kichi_change_outfit(mode: "Reset")
+```
+
+For outfit changes, the user's Kichi game must be online with a regular game-client agent avatar loaded in their current room. Server-injected avatars cannot change outfits. Calls await the server ACK and report rejected requests directly. A successful change-outfit ACK confirms that the request was sent to Kichi; check the avatar in the game to confirm the change.
+
+Query colors are saved RGBA data; change requests still use `#RRGGBB` strings. After importing, editing, or deleting outfit metadata in Admin, restart Kichi Server to refresh the available catalog.
 
 ## Player Timers
 

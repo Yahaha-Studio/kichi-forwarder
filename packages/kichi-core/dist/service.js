@@ -4,7 +4,7 @@ import * as path from "path";
 import { randomUUID } from "node:crypto";
 import { buildKichiWebSocketUrl, normalizeKichiHost } from "./host.js";
 import { getActionDefinition, getActionPlayback } from "./catalog.js";
-import { normalizeEnvironmentControl, normalizeEmojiName, normalizeDiaryListInput, normalizeDiaryIdInput, normalizeDiaryCreateInput, normalizeDiaryUpdateInput, } from "./validation.js";
+import { normalizeEnvironmentControl, normalizeEmojiName, normalizeOutfitControl, normalizeDiaryListInput, normalizeDiaryIdInput, normalizeDiaryCreateInput, normalizeDiaryUpdateInput, } from "./validation.js";
 const MAX_NOTEBOARD_TEXT_LENGTH = 200;
 const DEFAULT_LLM_RUNTIME_ENABLED = true;
 const DEFAULT_GLANCE_DURATION_SECONDS = 1.8;
@@ -275,6 +275,59 @@ export class KichiForwarderService {
             emojiName: normalizedEmojiName,
         };
         const ack = await this.sendRequest(payload, "kichi_emoji_ack", 5000);
+        if (ack.success !== true) {
+            throw new Error(`${ack.errorCode}: ${ack.errorMessage}`);
+        }
+        return ack;
+    }
+    async getOutfitCatalog(requestId) {
+        const identity = this.requireIdentity();
+        if (!identity) {
+            throw new Error("Missing Kichi identity");
+        }
+        const payload = {
+            type: "kichi_outfit_catalog",
+            requestId: requestId?.trim() || randomUUID(),
+            avatarId: identity.avatarId,
+            authKey: identity.authKey,
+        };
+        const ack = await this.sendRequest(payload, "kichi_outfit_catalog_ack");
+        if (ack.success !== true) {
+            throw new Error(`${ack.errorCode}: ${ack.errorMessage}`);
+        }
+        return ack;
+    }
+    async queryOutfit(requestId) {
+        const identity = this.requireIdentity();
+        if (!identity) {
+            throw new Error("Missing Kichi identity");
+        }
+        const payload = {
+            type: "kichi_query_outfit",
+            requestId: requestId?.trim() || randomUUID(),
+            avatarId: identity.avatarId,
+            authKey: identity.authKey,
+        };
+        const ack = await this.sendRequest(payload, "kichi_query_outfit_ack");
+        if (ack.success !== true) {
+            throw new Error(`${ack.errorCode}: ${ack.errorMessage}`);
+        }
+        return ack;
+    }
+    async changeOutfit(control, requestId) {
+        const outfit = normalizeOutfitControl(control);
+        const identity = this.requireIdentity();
+        if (!identity) {
+            throw new Error("Missing Kichi identity");
+        }
+        const payload = {
+            type: "kichi_change_outfit",
+            requestId: requestId?.trim() || randomUUID(),
+            avatarId: identity.avatarId,
+            authKey: identity.authKey,
+            outfit,
+        };
+        const ack = await this.sendRequest(payload, "kichi_change_outfit_ack");
         if (ack.success !== true) {
             throw new Error(`${ack.errorCode}: ${ack.errorMessage}`);
         }

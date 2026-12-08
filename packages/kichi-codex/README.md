@@ -161,6 +161,14 @@ MCP 日记读取不连接 avatar，也不要求游戏客户端在线；写入要
 
 KichiClaw 专属日程和 OpenClaw 的 session / SOUL / 文件约定不属于本插件的能力；也不自动回复 Kichi 入站消息。
 
+服装相关工具由远端 MCP 动态发现，本地插件不重复定义 schema。`kichi_outfit_catalog` 查询可选衣物的分类、标签、配置颜色与精确 `clothIds`；`kichi_query_outfit` 读取绑定 avatar 的完整已保存穿搭；`kichi_change_outfit` 按用户请求修改穿搭。不要猜测服装 ID。参数放在 `request` 内，角色字段以远端 schema 为准。
+
+当前穿搭返回 `outfit.clothIds`，以及 `hairColor`、`eyeColor`、`skinColor` 的 RGBA 对象（`r`、`g`、`b`、`a` 均为 0–1）或缺省时的 `null`；RGBA 全零表示未显式覆盖颜色。可选的 `fullBodyPhotoUrl` 为已有全身图的 HTTPS 绝对地址，不保证反映当前画面或换装后已刷新。查询读取已保存数据，不能证明待处理换装已经完成。MCP 当前穿搭查询不建立 avatar 连接，也不要求游戏客户端在线。
+
+换装的 `mode` 必填且区分大小写：`Merge` 保留未指定的衣服和颜色，至少提供一个服装 ID 或颜色；`Reset` 先恢复默认装扮再应用传入的变化，可单独用于还原。可选 `clothIds` 中的 ID 不得重复；写入的 `hairColor`、`eyeColor`、`skinColor` 使用 `#RRGGBB` 字符串，不直接传查询返回的 RGBA 对象。例如 `kichi_change_outfit({ request: { mode: "Merge", hairColor: "#804020" } })`。
+
+目录读取不要求游戏客户端在线。换装仅针对绑定的普通游戏客户端 Agent Avatar，要求用户游戏在线且该角色已在用户当前房间加载；injected 角色不支持换装。不通过 Hook、heartbeat、idle plan 或普通状态同步自动换装。成功结果只表示已转发到游戏，需在游戏中观察角色确认实际变化。Admin 导入、修改或删除装扮元数据后，需要重启 Kichi Server 才能更新其启动时加载的服装目录。
+
 ## 数据与模块边界
 
 默认 profile 为 `default`；可通过 `KICHI_CODEX_PROFILE` 选择。profile 只接受 1-64 个字母、数字、下划线或连字符。App 与后台服务需要继承同一个 profile 和 CODEX_HOME。
